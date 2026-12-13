@@ -12,6 +12,27 @@ final class InteractionTests: XCTestCase {
         return app
     }
 
+    func testVerificationKeyboardAfterInterruption() {
+        let app = Self.launchableApp()
+        app.launchArguments += ["--visual-preview", "--verification-code"]
+        app.launch()
+        let field = app.textFields["apple.verification.code"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(field.frame.width, 6 * 44)
+        XCTAssertGreaterThanOrEqual(field.frame.height, 44)
+        field.tap()
+        field.typeText("12")
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText("34")
+        app.buttons["没有收到验证码？"].tap()
+        app.alerts.buttons.firstMatch.tap()
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        field.typeText("56")
+        XCTAssertTrue(app.staticTexts["preview.verified"].waitForExistence(timeout: 5))
+    }
+
     /// Settings are grouped into pages; opens one from the first screen.
     private func openSettingsPage(_ name: String, in app: XCUIApplication) {
         let link = app.buttons["settings.page." + name]

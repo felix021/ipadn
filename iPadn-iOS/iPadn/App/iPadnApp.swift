@@ -268,11 +268,19 @@ enum PreviewData {
 }
 
 private struct PreviewScreen: View {
+    @State private var verificationCode = ""
+    @State private var verified = false
     @EnvironmentObject private var store: ToolStore
     private let args = ProcessInfo.processInfo.arguments
     var body: some View {
         Group {
-            if args.contains("--login") { NavigationStack { LoginView() } }
+            if args.contains("--verification-code") {
+                if verified { Text(verbatim: "Verified").accessibilityIdentifier("preview.verified") }
+                else {
+                    VerificationStep(account: "test@example.com", code: $verificationCode, busy: false, issue: nil,
+                                     submit: { verified = verificationCode == "123456" })
+                }
+            } else if args.contains("--login") { NavigationStack { LoginView() } }
             else if args.contains("--translation-settings") { NavigationStack { SettingsView(page: .appearance).accountNavigationDestinations() } }
             else if args.contains("--detail"), let app = store.favorites.first { NavigationStack { AppDetailView(app: app) } }
             else if args.contains("--installation") { NavigationStack { InstallationSettingsView() } }

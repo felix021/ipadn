@@ -1255,49 +1255,54 @@ struct InfoStripItem: View {
 }
 
 /// Six separate digit boxes like Apple's two-factor screen. Backed by one
-/// hidden one-time-code field so paste and SMS/AutoFill keep working.
+/// full-size field so UIKit can restore the keyboard on a direct tap.
 struct VerificationCodeField: View {
     @Binding var code: String
     var length = 6
     var disabled = false
     var onComplete: (String) -> Void
+    @Environment(\.scenePhase) private var scenePhase
     @FocusState private var focused: Bool
     var body: some View {
-        ZStack {
+        HStack(spacing: 10) {
+            ForEach(0..<length, id: \.self) { index in
+                let characters = Array(code)
+                let current = index == characters.count && focused
+                Text(index < characters.count ? String(characters[index]) : "")
+                    .font(.title.monospacedDigit().weight(.semibold))
+                    .frame(width: 44, height: 56)
+                    .background(Color(.secondarySystemGroupedBackground),
+                                in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(current ? UX.tint : Color(.separator), lineWidth: current ? 2 : 0.5))
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .accessibilityHidden(true)
+        .overlay {
             TextField("", text: $code)
                 .keyboardType(.numberPad)
                 .textContentType(.oneTimeCode)
                 .focused($focused)
                 .disabled(disabled)
                 .foregroundStyle(.clear).tint(.clear)
-                .frame(width: 1, height: 1).opacity(0.02)
+                .textFieldStyle(.plain)
+                .font(.system(size: 44))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityLabel("验证码，已输入 \(code.count) 位")
                 .accessibilityIdentifier("apple.verification.code")
                 .compatibleOnChange(of: code) { value in
                     let digits = String(value.filter { $0.isASCII && $0.isNumber }.prefix(length))
                     if digits != value { code = digits; return }
                     if digits.count == length { onComplete(digits) }
                 }
-            HStack(spacing: 10) {
-                ForEach(0..<length, id: \.self) { index in
-                    let characters = Array(code)
-                    let current = index == characters.count && focused
-                    Text(index < characters.count ? String(characters[index]) : "")
-                        .font(.title.monospacedDigit().weight(.semibold))
-                        .frame(width: 44, height: 56)
-                        .background(Color(.secondarySystemGroupedBackground),
-                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .stroke(current ? UX.tint : Color(.separator), lineWidth: current ? 2 : 0.5))
-                }
-            }
-            .environment(\.layoutDirection, .leftToRight)
-            .contentShape(Rectangle())
-            .onTapGesture { focused = true }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("验证码，已输入 \(code.count) 位")
         }
-        .onAppear { if !disabled { focused = true } }
-        .compatibleOnChange(of: disabled) { value in if !value { focused = true } }
+        .onAppear { focused = canFocus }
+        .compatibleOnChange(of: canFocus) { focused = $0 }
+    }
+
+    private var canFocus: Bool {
+        scenePhase == .active && !disabled
     }
 }
 
