@@ -283,6 +283,7 @@ struct RootView: View {
     @EnvironmentObject private var tabs: TabState
     @EnvironmentObject private var signer: SAPSigner
     @EnvironmentObject private var downloads: DownloadManager
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -345,13 +346,19 @@ struct RootView: View {
                     List(selection: sidebarSelectionBinding) {
                         Section {
                             ForEach(destinations, id: \.id) { item in
+                                let foreground: Color = tabs.id == item.id ? .white : .primary
+                                let count = item.id == .downloads ? downloadsBadge : (item.id == .accounts && store.appUpdate != nil ? 1 : 0)
                                 Label(item.title, systemImage: item.symbol)
-                                    .badge(item.id == .downloads ? downloadsBadge : (item.id == .accounts && store.appUpdate != nil ? 1 : 0))
+                                    .foregroundStyle(foreground)
+                                    .badge(count > 0 ? Text(count, format: .number).foregroundColor(foreground) : nil)
                                     .tag(item.id)
                             }
                         }
 
-                    }.navigationTitle("iPadn").navigationSplitViewColumnWidth(min: 220, ideal: 250, max: 300)
+                    }
+                    // The system sidebar draws selected labels and badges in white.
+                    .tint(colorScheme == .dark ? Color(white: 0.32) : UX.tint)
+                    .navigationTitle("iPadn").navigationSplitViewColumnWidth(min: 220, ideal: 250, max: 300)
                 } detail: {
                     // Mount only the active section's NavigationStack inside NavigationSplitView's
                     // detail column. Stacking sibling NavigationStacks in a ZStack causes SwiftUI
