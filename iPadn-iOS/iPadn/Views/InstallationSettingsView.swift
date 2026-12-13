@@ -386,7 +386,9 @@ private struct PairingStatusRow: View {
                     .fixedSize(horizontal: false, vertical: true)
             case .code(let code):
                 Text("在「设置」中输入配对码").font(.subheadline).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
                 Text(code).font(.system(size: 40, weight: .bold, design: .rounded)).monospacedDigit().tracking(6)
+                    .lineLimit(1).minimumScaleFactor(0.65)
                     .textSelection(.enabled).frame(maxWidth: .infinity)
                     .accessibilityIdentifier("installation.pairing-code")
             case .finished:
@@ -429,9 +431,18 @@ private struct PairingGuideView: View {
                 } footer: {
                     Text("看不到「开发者模式」时，需要先在该页面开启并按提示重启设备。配对期间 iPadn 会在后台保持运行，完成后自动停止。")
                 }
-                // Nothing to show once pairing is cancelled; an empty card would remain.
-                if pairing.phase != .idle {
+                switch pairing.phase {
+                case .idle, .code: EmptyView()
+                default:
                     Section { PairingStatusRow(phase: pairing.phase) }
+                }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if case .code = pairing.phase {
+                    PairingStatusRow(phase: pairing.phase)
+                        .padding(.horizontal)
+                        .padding(.vertical, 8)
+                        .background(Color(.secondarySystemGroupedBackground))
                 }
             }
             .navigationTitle("在本机配对").navigationBarTitleDisplayMode(.inline)
